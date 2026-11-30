@@ -10,6 +10,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     var handle: HandleWindow!
 
     var panel: PanelWindow!
+    /// Holds the companion and panel still while you swipe between desktops.
+    lazy var fixedSpace = FixedSpace()
 
     var statusItem: NSStatusItem!
 
@@ -329,11 +331,15 @@ final class AppController: NSObject, NSApplicationDelegate {
             window.sharingType = hidden ? .none : .readOnly
         }
         guard let handle else { return }
-        if defaults.bool(forKey: SettingsKey.showOverFullScreen) {
+        let overFullScreen = defaults.bool(forKey: SettingsKey.showOverFullScreen)
+        if overFullScreen {
             handle.collectionBehavior.insert(.fullScreenAuxiliary)
         } else {
             handle.collectionBehavior.remove(.fullScreenAuxiliary)
         }
+        // The still space sits above every desktop, full-screen apps included, so it is only
+        // used when the companion is allowed over them.
+        fixedSpace?.set(overFullScreen ? [handle, panel].compactMap { $0 } : [])
     }
 
     /// Light, dark or following the Mac. A launch flag wins, for screenshots.
