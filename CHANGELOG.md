@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 (December 2026)
+
+- Fixed: the bird and the panel slid along with the screen when you swiped between desktops. They now stay still on the edge while the desktop changes behind them.
+
 ## 1.1.1 (November 2026)
 
 - Fixed: copying text from a note left the clipboard empty, so it couldn't be pasted into other apps.
