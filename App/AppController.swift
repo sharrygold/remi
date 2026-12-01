@@ -24,7 +24,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     var host: CompanionHostView!
 
-    var onLeftEdge = false
+    var onLeftEdge = false { didSet { presentation.birdOnLeftEdge = onLeftEdge } }
 
     let presentation = PanelPresentation()
 
@@ -67,6 +67,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     var hotKeyRegistered = false
 
     var saveTabHotKey: HotKey?
+
+    /// ⌃⌥T, held only while the panel is open.
+    var tuckHotKey: HotKey?
 
     var appearanceMenu: NSMenu?
 
@@ -143,6 +146,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         })
         presentation.openSettings = { [weak self] in self?.openSettings() }
         presentation.close = { [weak self] in self?.hidePanel() }
+        presentation.toggleBirdTuck = { [weak self] in self?.toggleBirdTuck() }
         presentation.reviewPolicy = CommandLine.arguments.contains("--preview-review") ? .always : isScratchSession ? .never : .daily
         reminders.onOpen = { [weak self] in self?.showPanel() }
         if !isScratchSession {
@@ -243,6 +247,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             }
         }
         if CommandLine.arguments.contains("--pair-selftest") { runPairSelfTest() }
+        if let arg = CommandLine.arguments.first(where: { $0.hasPrefix("--edge-tuck-selftest") }) { runEdgeTuckSelfTest(pause: arg.hasSuffix("=slow") ? 3 : 0) }
         // --paste-selftest=PNG: pastes a picture from a private pasteboard into the open note, and
         // checks that Paste is enabled for it. The real clipboard is not touched.
         if let path = CommandLine.arguments.first(where: { $0.hasPrefix("--paste-selftest=") })?.dropFirst("--paste-selftest=".count) {
@@ -515,6 +520,12 @@ final class AppController: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle: "New Task", action: #selector(openPanelFromMenu), keyEquivalent: "").target = self
         menu.addItem(withTitle: "New Note", action: #selector(newNoteFromMenu), keyEquivalent: "").target = self
+        if presentation.presented, perched != nil {
+            let tuck = menu.addItem(withTitle: isBirdTucked ? "Bring Bird Back" : "Tuck Into Edge",
+                                    action: #selector(toggleBirdTuckFromMenu), keyEquivalent: "t")
+            tuck.keyEquivalentModifierMask = [.control, .option]
+            tuck.target = self
+        }
         menu.addItem(.separator())
         menu.addItem(companionMenuItem())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: "").target = self

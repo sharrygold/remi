@@ -94,7 +94,7 @@ extension AppController {
         }
         panel.onResizeStart = { [weak self] in self?.detachCompanion() }
         panel.onResizeFinish = { [weak self] in self?.attachCompanion() }
-        panel.companionFrame = { [weak self] in self?.handle.frame }
+        panel.companionFrame = { [weak self] in self.map { $0.visibleCompanionFrame($0.handle.frame) } }
     }
 
     /// The user dragged the panel: the companion has come along as a child window. Once the mouse

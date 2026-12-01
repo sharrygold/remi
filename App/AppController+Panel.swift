@@ -175,6 +175,7 @@ extension AppController {
         store.save()
         presentation.presented = false
         surface.setPanelOpen(false)
+        companionFollowsPanel(open: false)
         presentation.pinned = false
         // The glass, the list card and the shadow all leave together: the window fades as one
         // while the mask shrinks back into the widget.
@@ -231,6 +232,7 @@ extension AppController {
         panel.alphaValue = 1
         presentation.shown = true
         presentation.presented = true
+        companionFollowsPanel(open: true)
         // Linked once the panel has finished appearing; see attachCompanion.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.attachCompanion() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
@@ -258,6 +260,8 @@ extension AppController {
     func panelFrame(beside anchor: NSRect, size: NSSize? = nil) -> NSRect {
         let size = size ?? panel.frame.size
         let visible = screen(for: anchor).visibleFrame
+        // Tucked into the edge, the bird takes no room and the panel sits against the edge.
+        let anchor = visibleCompanionFrame(anchor)
         let gap = Tokens.Size.handleGap
         let bounds = visible.insetBy(dx: gap, dy: gap)
         let x = anchor.midX > visible.midX ? anchor.minX - size.width - gap : anchor.maxX + gap

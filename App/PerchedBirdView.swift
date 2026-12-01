@@ -9,11 +9,20 @@ final class PerchedBirdView: NSView, CompanionSurface {
     /// Matches HEAD_SCALE in Scripts/make-companion-art.py.
     private static let headScale: CGFloat = 1.15
     private static var tuckPoints: CGFloat { windowSize.width * 0.43 }
+    /// Drawn out of the edge while tucked beside the panel: just the face, so it covers little of the panel.
+    private static var edgePeekPoints: CGFloat { windowSize.width * 0.6 }
     private static let noticeRadius: CGFloat = 130
 
     enum Mood { case rest, working, dozing, tucked, carried }
+    /// While the panel is open the bird can hide all the way in the edge, so the panel can sit
+    /// against it.
+    enum Depth { case out, hidden }
 
     private(set) var mood = Mood.rest
+    private(set) var depth = Depth.out
+    /// While hidden, the pointer at the edge brings the bird's head out until it leaves.
+    private(set) var isEdgePeeking = false
+    private var shownSlide: CGFloat = 0
     private var mirrored = false
     private var plumage = Plumage.ivory
     private var count = 0
@@ -160,6 +169,8 @@ final class PerchedBirdView: NSView, CompanionSurface {
             checkLayer.strokeColor = NSColor(hex: egg).cgColor
             ring.strokeColor = NSColor(hex: plumage.colourway.perched.metal).cgColor
             refreshCount()
+            // A change of edge flips which way "into the edge" is.
+            if slider.animation(forKey: "slide") == nil { slider.position = CGPoint(x: (mirrored ? 1 : -1) * shownSlide, y: 0) }
         }
         hitMask = makeHitMask()
         applyMood()
@@ -185,6 +196,19 @@ final class PerchedBirdView: NSView, CompanionSurface {
         } else if mood == .working {
             setMood(.rest)
         }
+    }
+
+    func setDepth(_ next: Depth) {
+        guard next != depth else { return }
+        depth = next
+        if next != .hidden { isEdgePeeking = false }
+        slideToTarget(quick: true)
+    }
+
+    func setEdgePeeking(_ peeking: Bool) {
+        guard depth == .hidden, peeking != isEdgePeeking else { return }
+        isEdgePeeking = peeking
+        slideToTarget(quick: true)
     }
 
     func setTucked(_ tucked: Bool) {
@@ -277,7 +301,6 @@ final class PerchedBirdView: NSView, CompanionSurface {
 
     func setMood(_ next: Mood) {
         guard next != mood else { return }
-        let wasTucked = mood == .tucked
         mood = next
         if next != .rest {
             lookAway?.cancel()
@@ -285,7 +308,7 @@ final class PerchedBirdView: NSView, CompanionSurface {
             noticing = false
         }
         applyMood()
-        if wasTucked || next == .tucked { slide(tucked: next == .tucked) }
+        slideToTarget(quick: false)
     }
 
     private func applyMood() {
@@ -399,9 +422,26 @@ final class PerchedBirdView: NSView, CompanionSurface {
         tail.add(flick, forKey: "loop")
     }
 
-    private func slide(tucked: Bool) {
-        let offset = (mirrored ? 1 : -1) * Self.tuckPoints
-        let to = tucked ? CGPoint(x: offset, y: 0) : .zero
+    /// How many points toward the edge the bird is drawn, from its mood and depth.
+    private var slidePoints: CGFloat {
+        // Hidden comes first: dragging the panel carries the bird along without bringing it out.
+        if depth == .hidden { return isEdgePeeking ? Self.edgePeekPoints : Self.windowSize.width }
+        if mood == .carried { return 0 }
+        return mood == .tucked ? Self.tuckPoints : 0
+    }
+
+    /// Slides to wherever the mood and depth put the bird. `quick` is for hiding beside the panel,
+    /// which moves with the panel; the idle tuck keeps its slow glide.
+    private func slideToTarget(quick: Bool) {
+        let points = slidePoints
+        guard points != shownSlide else { return }
+        let deeper = points > shownSlide
+        shownSlide = points
+        slide(to: points, deeper: deeper, quick: quick)
+    }
+
+    private func slide(to points: CGFloat, deeper: Bool, quick: Bool) {
+        let to = CGPoint(x: (mirrored ? 1 : -1) * points, y: 0)
         let from = slider.presentation()?.position ?? slider.position
         withoutAnimation { slider.position = to }
         guard !reduceMotion else {
@@ -414,11 +454,11 @@ final class PerchedBirdView: NSView, CompanionSurface {
         }
         // Tucking in is an unhurried glide; coming out is a soft spring with a slight overshoot.
         // Both start from where the bird is now, so changing its mind midway never jumps.
-        if tucked {
+        if deeper {
             let glide = CABasicAnimation(keyPath: "position.x")
             glide.fromValue = from.x
             glide.toValue = to.x
-            glide.duration = 0.85
+            glide.duration = quick ? 0.45 : 0.85
             glide.timingFunction = CAMediaTimingFunction(controlPoints: 0.45, 0, 0.25, 1)
             slider.add(glide, forKey: "slide")
         } else {
@@ -574,7 +614,7 @@ final class PerchedBirdView: NSView, CompanionSurface {
         var x = (point.x - Self.windowSize.width / 2) / Self.scale + 60
         let y = (point.y - Self.windowSize.height / 2) / Self.scale + 60
         if mirrored { x = 120 - x }
-        if mood == .tucked { x += Self.tuckPoints / Self.scale }
+        x += shownSlide / Self.scale
         // The head and egg move, so they count as generous circles around where they turn.
         if hypot(x - 81, y - 35) <= 27 || hypot(x - 52, y - 56) <= 14 { return true }
         guard let mask = hitMask else { return true }

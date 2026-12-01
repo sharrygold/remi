@@ -60,10 +60,16 @@ extension AppController {
         host.setAccessibilityRole(.button)
         host.setAccessibilityLabel(AppInfo.displayName)
         host.onClick = { [weak self] in
+            // The head drawn out of the edge brings the bird back, leaving the panel open.
+            if let self, self.isBirdTucked {
+                self.setBirdTucked(false)
+                return
+            }
             self?.cord?.click()
             self?.togglePanel()
         }
         host.isPullMode = { [weak self] in self?.companion.style == .cord }
+        host.shouldTuckOnDrag = { [weak self] dx, dy in self?.tucksOnDrag(dx: dx, dy: dy) ?? false }
         host.onDragStart = { [weak self] in self?.beginCarry() }
         host.onDragMove = { [weak self] in self?.companionMoved() }
         host.onPullStart = { [weak self] in self?.cord?.beginPull() }
@@ -153,6 +159,7 @@ extension AppController {
             perched?.setTucked(false)
             perched?.setDozing(false)
         }
+        updateEdgePeek(point)
         // After waking, so a pointer resting where the bird is about to be still catches the click.
         updateMouseCatching()
         surface.pointerMoved(toScreen: point)

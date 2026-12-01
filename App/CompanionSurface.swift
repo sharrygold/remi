@@ -138,6 +138,10 @@ final class CompanionHostView: NSView {
     /// When this returns true, dragging down pulls and dragging sideways slides along the edge.
     var isPullMode: () -> Bool = { false }
     var onDragStart: (() -> Void)?
+    /// Asked first when a drag starts, with how far it went; true means the drag was used up
+    /// (the bird tucked into the edge or came back out) and nothing is carried.
+    var shouldTuckOnDrag: (CGFloat, CGFloat) -> Bool = { _, _ in false }
+    private var dragUsed = false
     /// After each step of a carry, so the open panel can come along.
     var onDragMove: (() -> Void)?
     var onPullStart: (() -> Void)?
@@ -165,11 +169,18 @@ final class CompanionHostView: NSView {
         downMouse = NSEvent.mouseLocation
         grabOffset = NSPoint(x: downMouse.x - origin.x, y: downMouse.y - origin.y)
         dragged = false
+        dragUsed = false
     }
 
     override func mouseDragged(with event: NSEvent) {
         let mouse = NSEvent.mouseLocation
+        if dragUsed { return }
         if !dragged && hypot(mouse.x - downMouse.x, mouse.y - downMouse.y) < dragThreshold { return }
+        if !dragged, !isPullMode(), shouldTuckOnDrag(mouse.x - downMouse.x, mouse.y - downMouse.y) {
+            dragged = true
+            dragUsed = true
+            return
+        }
         if !dragged {
             sliding = abs(mouse.x - downMouse.x) > abs(mouse.y - downMouse.y)
             if isPullMode() {
@@ -196,6 +207,7 @@ final class CompanionHostView: NSView {
             if sliding { onDragEnd?() } else { onPullEnd?() }
             return
         }
+        if dragUsed { return }
         if dragged {
             onDragEnd?()
             return

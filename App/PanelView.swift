@@ -31,6 +31,11 @@ final class PanelPresentation: ObservableObject {
     var closeAfterOpening: () -> Void = {}
     var openSettings: () -> Void = {}
     var close: () -> Void = {}
+    /// The perched bird can tuck into the edge while the panel is open, so the panel sits against it.
+    @Published var canTuckBird = false
+    @Published var birdTucked = false
+    @Published var birdOnLeftEdge = false
+    var toggleBirdTuck: () -> Void = {}
     /// Called when the resize handle is let go, so the size is remembered.
     var onResizeEnd: () -> Void = {}
     /// Whether the morning review may appear: real sessions once a day, screenshots on demand.
@@ -1053,6 +1058,13 @@ struct PanelView: View {
             spaceMenu
             Spacer(minLength: Tokens.Spacing.s)
             HStack(spacing: 2) {
+                if presentation.canTuckBird {
+                    iconButton(presentation.birdTucked ? "bird" : presentation.birdOnLeftEdge ? "arrow.left.to.line" : "arrow.right.to.line",
+                               help: presentation.birdTucked ? "Bring the bird back (⌃⌥T)" : "Tuck the bird into the edge (⌃⌥T)",
+                               label: presentation.birdTucked ? "Bring the bird back" : "Tuck the bird into the edge") {
+                        presentation.toggleBirdTuck()
+                    }
+                }
                 iconButton(search.active ? "magnifyingglass.circle.fill" : "magnifyingglass", help: "Search (⌘F)", label: "Search") {
                     if search.active { closeSearch() } else { search.requests += 1 }
                 }
