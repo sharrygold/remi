@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2 (December 2026)
+
+- The panel can sit right against the edge of the screen. Turn on Settings > General > Panel hugs the edge and the bird tucks away whenever the panel opens, so the panel takes the bird's spot and the app beside it gets the room back.
+- You can also tuck the bird for a moment: drag it toward the edge, click the arrow button at the top of the panel, choose Tuck Into Edge from its right-click menu or press ⌃⌥T. Point at the edge to draw its head out, and click it to bring the bird back. Closing the panel always brings it back too.
+
 ## 1.1.2 (December 2026)
 
 - Fixed: the bird and the panel slid along with the screen when you swiped between desktops. They now stay still on the edge while the desktop changes behind them.
