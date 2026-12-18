@@ -21,6 +21,8 @@ enum SettingsKey {
     static let welcomeSeen = "welcomeSeen"
     /// "system", "light" or "dark". Separate from Plumage, which only colours the companion and accent.
     static let appearance = "appearance"
+    /// With the perched bird, the panel opens against the edge with the bird tucked away.
+    static let panelHugsEdge = "panelHugsEdge"
 
     /// Defaults agreed in Phase 0: tuck on, count shown, hidden from recordings, reminders on at 09:00, ⌃Space.
     static func registerDefaults() {
@@ -31,6 +33,7 @@ enum SettingsKey {
             showOverFullScreen: true,
             reminders: true,
             appearance: "system",
+            panelHugsEdge: false,
             reminderMinutes: 9 * 60,
             clipboardNudge: true,
             hotKeyCode: HotKeyCombo.standard.keyCode,

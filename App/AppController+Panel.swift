@@ -220,6 +220,8 @@ extension AppController {
         surface.setPanelOpen(true)
         if !isScratchSession, claimDay("lastStretchDay") { perched?.playMorningStretch() }
         lastActivity = Date()
+        // With "Panel hugs the edge", the bird slides into the edge as the panel opens beside it.
+        if hugsEdge { perched?.setDepth(.hidden) }
         placePanel(beside: handle.frame)
         // --no-focus shows the panel without taking the keyboard, for screenshots while the user works.
         if !focus || CommandLine.arguments.contains("--no-focus") { panel.orderFrontRegardless() } else { panel.makeKeyAndOrderFront(nil) }

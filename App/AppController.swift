@@ -71,6 +71,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// ⌃⌥T, held only while the panel is open.
     var tuckHotKey: HotKey?
 
+    /// The last "Panel hugs the edge" value seen, to act only when it changes.
+    lazy var lastHugSetting = hugsEdge
+
     var appearanceMenu: NSMenu?
 
     var lastActivity = Date()
@@ -411,6 +414,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             self.applyWindowSettings()
             self.applyAppearance()
             self.refreshCompanion(event: nil)
+            self.applyHugSetting()
         }
     }
 

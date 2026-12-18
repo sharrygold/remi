@@ -26,7 +26,7 @@ extension AppController {
         let canTuck = open && perched != nil
         if !open { perched?.setDepth(.out) }
         presentation.canTuckBird = canTuck
-        presentation.birdTucked = false
+        presentation.birdTucked = canTuck && isBirdTucked
         if canTuck { registerTuckHotKey() } else { tuckHotKey?.unregister() }
         updateMouseCatching()
     }
@@ -37,6 +37,18 @@ extension AppController {
         let visible = screen(for: handle.frame).visibleFrame
         let home = WidgetPlacement.nearest(to: handle.frame, prototype: companion.style, on: visible).frame(for: companion.style, on: visible)
         return abs(home.minX - handle.frame.minX) < 1 && abs(home.minY - handle.frame.minY) < 1
+    }
+
+    /// Settings > Companion > Panel hugs the edge: the panel opens with the bird already tucked.
+    var hugsEdge: Bool { UserDefaults.standard.bool(forKey: SettingsKey.panelHugsEdge) }
+
+    /// Turning the setting on or off with the panel open tucks or brings back the bird straight away.
+    /// Only on a real change, so a manual tuck isn't undone by some other preference being saved.
+    func applyHugSetting(_ now: Bool? = nil) {
+        let now = now ?? hugsEdge
+        guard now != lastHugSetting else { return }
+        lastHugSetting = now
+        if presentation.presented { setBirdTucked(now) }
     }
 
     func toggleBirdTuck() { setBirdTucked(!isBirdTucked) }
@@ -122,6 +134,25 @@ extension AppController {
                   + "hitCentre=\(perched?.isHit(centre) ?? false) button=\(presentation.canTuckBird)/\(presentation.birdTucked)")
         }
         var steps: [(TimeInterval, () -> Void)] = []
+        // Run with `-panelHugsEdge YES` too (a launch argument, so the saved setting is untouched)
+        // to check the panel opens hugging the edge, stays so after bringing the bird back and
+        // reopening, and lets go when the switch is turned off with the panel open (simulated, nothing is saved).
+        if hugsEdge {
+            steps.append((1.0, { [self] in showPanel(focus: false); presentation.pinned = true }))
+            steps.append((0.9 + pause, { [self] in state("hug-open"); toggleBirdTuck() }))
+            steps.append((0.9, { [self] in state("brought"); hidePanel() }))
+            steps.append((1.0, { [self] in state("closed"); showPanel(focus: false); presentation.pinned = true }))
+            // As if the switch were turned off in Settings while the panel is open.
+            steps.append((0.9, { [self] in state("reopened"); applyHugSetting(false) }))
+            steps.append((0.9, { state("set-off") }))
+            var delay: TimeInterval = 0
+            for (wait, work) in steps {
+                delay += wait
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.3) { NSApp.terminate(nil) }
+            return
+        }
         steps.append((1.0, { [self] in showPanel(focus: false); presentation.pinned = true }))
         steps.append((0.9, { [self] in state("open"); setBirdTucked(true) }))
         steps.append((0.9 + pause, { [self] in

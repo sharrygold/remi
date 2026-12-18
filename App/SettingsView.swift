@@ -180,6 +180,7 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKey.clipboardNudge) private var clipboardNudge = true
     @AppStorage(SettingsKey.preferredBrowser) private var browser = ""
     @AppStorage(SettingsKey.appearance) private var appearance = "system"
+    @AppStorage(SettingsKey.panelHugsEdge) private var panelHugsEdge = false
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var loginNote: String?
 
@@ -233,6 +234,14 @@ private struct GeneralSettings: View {
                 }
                 Toggle("Show today's task count", isOn: $showCount).tint(Color.brand)
                 Toggle("Tuck into the edge when idle", isOn: $autoTuck).tint(Color.brand)
+                Toggle(isOn: $panelHugsEdge) {
+                    Text("Panel hugs the edge")
+                    Text(widget.style == .bird
+                         ? "The bird tucks away while the panel is open, so the panel sits against the edge. Point at the edge to draw its head out."
+                         : "Works with the Perched companion.")
+                }
+                .tint(Color.brand)
+                .disabled(widget.style != .bird)
                 Toggle("Show over full-screen apps", isOn: $showOverFullScreen).tint(Color.brand)
             }
             Section("Privacy") {
