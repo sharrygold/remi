@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (December 2026)
+
+- The perched bird is smaller at every size. Each size now draws the bird the way the size below it used to, and Mini is smaller than ever, for anyone who wants it tucked out of the way.
+
 ## 1.2 (December 2026)
 
 - The panel can sit right against the edge of the screen. Turn on Settings > General > Panel hugs the edge and the bird tucks away whenever the panel opens, so the panel takes the bird's spot and the app beside it gets the room back.
