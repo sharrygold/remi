@@ -34,12 +34,16 @@ enum CompanionSize: String, CaseIterable, Identifiable {
         style == .cord ? allCases.filter { $0 != .mini } : allCases
     }
 
+    /// Each step down on 2026-12-19: the old Large felt too big, so Large took Medium's size, Medium
+    /// took Small's, Small took Mini's, and a new Mini is about 20% smaller again (87 pt, a whole number of
+    /// points like the others, so the panel lines up exactly). Choices keep
+    /// their names, so everyone's bird gets one step smaller.
     var perchedScale: CGFloat {
         switch self {
-        case .mini: 0.9
-        case .small: 1.15
-        case .medium: 1.4
-        case .large: 1.7
+        case .mini: 0.725
+        case .small: 0.9
+        case .medium: 1.15
+        case .large: 1.4
         }
     }
 
